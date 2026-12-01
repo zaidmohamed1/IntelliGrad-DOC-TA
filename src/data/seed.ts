@@ -301,13 +301,25 @@ export const SEED_TASKS: Task[] = TASK_ROWS.map(([id, teamId, title, assigneeId,
 // Meetings
 // ─────────────────────────────────────────
 
+const att = (attended: string[], absent: string[]): Meeting['attendance'] => ({
+  ...Object.fromEntries(attended.map(id => [id, 'attended' as const])),
+  ...Object.fromEntries(absent.map(id => [id, 'absent' as const])),
+})
+
 export const SEED_MEETINGS: Meeting[] = [
   { id: 'm1', teamId: JOINABLE_TEAM_ID, title: 'Weekly Progress Review', date: '2026-12-03', time: '2:00 PM', duration: '1 hour', createdBy: supName('d1'), createdByRole: 'Doctor', link: 'https://meet.google.com/abc-def-ghi', status: 'upcoming', description: 'Review sprint progress and blockers with the whole team.' },
   { id: 'm2', teamId: JOINABLE_TEAM_ID, title: 'Frontend–Backend API Sync', date: '2026-12-01', time: '3:00 PM', duration: '45 min', createdBy: 'Youssef Mahmoud', createdByRole: 'Team Leader', link: 'https://meet.google.com/xyz-123-456', status: 'upcoming', description: 'Agree on the API contracts for the dashboard.' },
-  { id: 'm3', teamId: JOINABLE_TEAM_ID, title: 'Sprint Planning — Week 8', date: '2026-11-23', time: '10:00 AM', duration: '2 hours', createdBy: 'Youssef Mahmoud', createdByRole: 'Team Leader', link: 'https://meet.google.com/pqr-789-012', status: 'completed', description: 'Plan the next two weeks.' },
+  { id: 'm3', teamId: JOINABLE_TEAM_ID, title: 'Sprint Planning — Week 8', date: '2026-11-23', time: '10:00 AM', duration: '2 hours', createdBy: 'Youssef Mahmoud', createdByRole: 'Team Leader', link: 'https://meet.google.com/pqr-789-012', status: 'completed', description: 'Plan the next two weeks.', attendance: att(['sg1', 'sg2', 'sg3', 'sg4', 'sg5', 'sg6'], ['sg7']) },
   { id: 'm4', teamId: JOINABLE_TEAM_ID, title: 'TA Review Session', date: '2026-12-05', time: '11:00 AM', duration: '1 hour', createdBy: supName('t1'), createdByRole: 'Teaching Assistant', link: 'https://meet.google.com/stu-345-678', status: 'pending', description: 'Technical review of the backend and AI modules.' },
   { id: 'm5', teamId: 'IG-2026-5543', title: 'Model Evaluation Review', date: '2026-12-02', time: '11:00 AM', duration: '1 hour', createdBy: supName('t5'), createdByRole: 'Teaching Assistant', link: 'https://meet.google.com/med-111-222', status: 'upcoming' },
   { id: 'm6', teamId: 'IG-2026-9914', title: 'Demo Rehearsal', date: '2026-12-07', time: '1:00 PM', duration: '45 min', createdBy: supName('d5'), createdByRole: 'Doctor', link: 'https://meet.google.com/nlp-333-444', status: 'upcoming' },
+  // Past meetings with attendance (only the team's students are recorded).
+  { id: 'm7', teamId: JOINABLE_TEAM_ID, title: 'Technical Check-in', date: '2026-11-26', time: '1:00 PM', duration: '45 min', createdBy: supName('t1'), createdByRole: 'Teaching Assistant', link: 'https://meet.google.com/tch-901-234', status: 'completed', description: 'Walk through the backend and AI integration.', attendance: att(['sg1', 'sg2', 'sg4', 'sg6', 'sg7'], ['sg3', 'sg5']) },
+  { id: 'm8', teamId: JOINABLE_TEAM_ID, title: 'Progress Review', date: '2026-11-30', time: '2:00 PM', duration: '1 hour', createdBy: supName('d1'), createdByRole: 'Doctor', link: 'https://meet.google.com/abc-def-ghi', status: 'completed', description: 'Review sprint progress and blockers with the whole team.', attendance: att(['sg1', 'sg2', 'sg4', 'sg5', 'sg6'], ['sg3', 'sg7']) },
+  { id: 'm9', teamId: 'IG-2026-5543', title: 'Dataset Review', date: '2026-11-20', time: '11:00 AM', duration: '1 hour', createdBy: supName('t5'), createdByRole: 'Teaching Assistant', link: 'https://meet.google.com/med-111-222', status: 'completed', attendance: att(['mv1', 'mv2', 'mv3', 'mv4'], ['mv5']) },
+  { id: 'm10', teamId: 'IG-2026-5543', title: 'Progress Review', date: '2026-11-27', time: '12:00 PM', duration: '1 hour', createdBy: supName('d1'), createdByRole: 'Doctor', link: 'https://meet.google.com/med-111-222', status: 'completed', attendance: att(['mv1', 'mv2', 'mv5'], ['mv3', 'mv4']) },
+  { id: 'm11', teamId: 'IG-2026-9914', title: 'Sprint Planning', date: '2026-11-18', time: '10:00 AM', duration: '1 hour', createdBy: supName('d5'), createdByRole: 'Doctor', link: 'https://meet.google.com/nlp-333-444', status: 'completed', attendance: att(['an1', 'an2', 'an3', 'an4'], []) },
+  { id: 'm12', teamId: 'IG-2026-9914', title: 'Technical Check-in', date: '2026-11-25', time: '1:00 PM', duration: '45 min', createdBy: supName('t1'), createdByRole: 'Teaching Assistant', link: 'https://meet.google.com/nlp-333-444', status: 'completed', attendance: att(['an1', 'an2', 'an3'], ['an4']) },
 ]
 
 // ─────────────────────────────────────────

@@ -35,7 +35,7 @@ export interface DB {
   simulated: string[]
 }
 
-export const DB_VERSION = 2
+export const DB_VERSION = 3
 
 export function createSeedDb(): DB {
   return structuredClone({

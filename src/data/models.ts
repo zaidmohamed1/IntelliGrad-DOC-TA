@@ -324,7 +324,11 @@ export interface Meeting {
   link: string
   status: 'upcoming' | 'pending' | 'completed' | 'reschedule_requested' | 'cancelled'
   description?: string
+  /** Attendance taken by the supervisor, by student id. Students without an entry are not marked yet. */
+  attendance?: Record<string, AttendanceStatus>
 }
+
+export type AttendanceStatus = 'attended' | 'absent'
 
 // ─────────────────────────────────────────
 // Notifications

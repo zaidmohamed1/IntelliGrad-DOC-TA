@@ -4,7 +4,7 @@
  */
 import {
   MAX_TEAMS_PER_SUPERVISOR, initialsOf, projectTypeMeta,
-  type LifecycleStage, type Notification, type NotificationAudience, type Supervisor, type SupervisedTeamCard,
+  type AttendanceStatus, type LifecycleStage, type Meeting, type Notification, type NotificationAudience, type Supervisor, type SupervisedTeamCard,
   type SupervisorRequestView, type Task, type Team, type TeamMember,
 } from '../data/models'
 import type { DB } from './db'
@@ -100,6 +100,44 @@ export function teamMeetings(db: DB, teamId: string) {
 export function upcomingMeetings(db: DB, teamId: string) {
   const now = today()
   return teamMeetings(db, teamId).filter(m => (m.status === 'upcoming' || m.status === 'pending') && m.date >= now)
+}
+
+// ── Attendance ───────────────────────────
+
+/** Attendance can be taken once the meeting's day has come, and never for a cancelled meeting. */
+export function canTakeAttendance(meeting: Meeting, now = today()) {
+  return meeting.status !== 'cancelled' && meeting.date <= now
+}
+
+/** One row per current team student (leader first). Only team students are recorded. */
+export function meetingAttendance(db: DB, meeting: Meeting) {
+  const rows = teamMembers(db, meeting.teamId).map(student => ({
+    student,
+    status: meeting.attendance?.[student.id] as AttendanceStatus | undefined,
+  }))
+  return {
+    rows,
+    attended: rows.filter(r => r.status === 'attended').length,
+    marked: rows.filter(r => r.status).length,
+  }
+}
+
+/** A team's attendance across its past (non-cancelled) meetings, oldest first. */
+export function teamAttendance(db: DB, teamId: string) {
+  const meetings = teamMeetings(db, teamId).filter(m => canTakeAttendance(m) || Object.keys(m.attendance ?? {}).length > 0)
+  const members = teamMembers(db, teamId)
+  let attended = 0
+  let marked = 0
+  const rows = members.map(student => ({
+    student,
+    statuses: meetings.map(m => {
+      const status = m.attendance?.[student.id]
+      if (status) marked++
+      if (status === 'attended') attended++
+      return status
+    }),
+  }))
+  return { meetings, rows, percent: marked ? Math.round((attended / marked) * 100) : null }
 }
 
 // ── Supervisor views ─────────────────────

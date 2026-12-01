@@ -5,6 +5,7 @@ import { getSupervisor, getTeam } from '@/store/selectors'
 import type { Meeting } from '@/data/models'
 import Button from '@/components/ui/Button'
 import { MeetingsSkeleton } from '@/components/Skeleton'
+import { MeetingAttendance, TeamsAttendance, parseDay } from './AttendanceViews'
 
 interface Props {
   isLeader: boolean
@@ -26,12 +27,6 @@ const STATUS_META: Record<Meeting['status'], { label: string; color: string; bg:
 
 const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
-
-/** "2026-12-03" → local date (new Date("2026-12-03") would be UTC and can shift the day). */
-function parseDay(iso: string) {
-  const [y, m, d] = iso.split('-').map(Number)
-  return new Date(y, m - 1, d)
-}
 
 function buildCalendar(year: number, month: number) {
   const firstDay = new Date(year, month, 1).getDay()
@@ -55,6 +50,10 @@ export default function CalendarView({ isLeader, teamIds, creatorName, superviso
   const setSelectedMeeting = (m: Meeting | null) => setSelectedMeetingId(m?.id ?? null)
   const [isRescheduling, setIsRescheduling] = useState(false)
   const [notice, setNotice] = useState('')
+  const [tab, setTab] = useState<'calendar' | 'attendance'>('calendar')
+  /** Meeting whose attendance page is open (supervisors only). */
+  const [attendanceMeetingId, setAttendanceMeetingId] = useState<string | null>(null)
+  const attendanceMeeting = meetings.find(m => m.id === attendanceMeetingId) ?? null
 
   // New meeting form
   const [newTitle, setNewTitle] = useState('')
@@ -149,6 +148,14 @@ export default function CalendarView({ isLeader, teamIds, creatorName, superviso
     setTimeout(() => setNotice(''), 3000)
   }
 
+  if (supervisorTeams && attendanceMeeting) {
+    return (
+      <div className="ig-page-content">
+        <MeetingAttendance meeting={attendanceMeeting} onBack={() => setAttendanceMeetingId(null)} />
+      </div>
+    )
+  }
+
   return (
     <div className="ig-page-content">
       {notice && (
@@ -172,6 +179,30 @@ export default function CalendarView({ isLeader, teamIds, creatorName, superviso
         )}
       </div>
 
+      {supervisorTeams && (
+        <div role="tablist" style={{ display: 'inline-flex', gap: 4, padding: 4, marginBottom: 20, borderRadius: 10, background: 'var(--surface-alt)', border: '1px solid var(--border-subtle)' }}>
+          {([['calendar', 'Calendar'], ['attendance', 'Teams Attendance']] as const).map(([id, label]) => (
+            <button
+              key={id}
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => setTab(id)}
+              style={{
+                padding: '8px 16px', borderRadius: 7, border: 'none', cursor: 'pointer', fontSize: 13.5, fontWeight: 700,
+                background: tab === id ? 'var(--surface)' : 'transparent',
+                color: tab === id ? 'var(--brand-blue)' : 'var(--text-muted)',
+                boxShadow: tab === id ? 'var(--shadow-sm)' : 'none',
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {supervisorTeams && tab === 'attendance' ? (
+        <TeamsAttendance teamIds={supervisorTeams.map(t => t.id)} onOpenMeeting={setAttendanceMeetingId} />
+      ) : (
       <div className="ig-cal-grid">
         {/* Calendar */}
         <div className="ig-card" style={{ alignSelf: 'start' }}>
@@ -252,15 +283,20 @@ export default function CalendarView({ isLeader, teamIds, creatorName, superviso
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
                     <div style={{ flex: 1 }}>
                       <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 3 }}>{m.title}</div>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{new Date(m.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} · {m.time} · {m.duration}</div>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{parseDay(m.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} · {m.time} · {m.duration}</div>
                     </div>
                     <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 7, background: sm.bg, color: sm.color, flexShrink: 0, marginLeft: 10 }}>{sm.label}</span>
                   </div>
                   {m.description && <p style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5, margin: 0, marginBottom: 8 }}>{m.description}</p>}
                   <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                     <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>By <strong style={{ color: 'var(--text-secondary)' }}>{m.createdBy}</strong> · {m.createdByRole}</div>
+                    {supervisorTeams && m.status !== 'cancelled' && (
+                      <button onClick={e => { e.stopPropagation(); setAttendanceMeetingId(m.id) }} className="ig-link-btn" style={{ marginLeft: 'auto', fontSize: 12 }}>
+                        View Attendance
+                      </button>
+                    )}
                     {m.link && (
-                      <a href={m.link} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 600, color: 'var(--brand-blue)', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <a href={m.link} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} style={{ marginLeft: supervisorTeams && m.status !== 'cancelled' ? 0 : 'auto', fontSize: 12, fontWeight: 600, color: 'var(--brand-blue)', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4 }}>
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                         Join
                       </a>
@@ -272,6 +308,8 @@ export default function CalendarView({ isLeader, teamIds, creatorName, superviso
           )}
         </div>
       </div>
+
+      )}
 
       {/* Meeting detail modal */}
       {selectedMeeting && (
